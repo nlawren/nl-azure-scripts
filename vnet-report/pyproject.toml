@@ -1,0 +1,29 @@
+[project]
+name = "vnet-report"
+version = "0.1.0"
+description = "Turn `az network vnet list` JSON into Markdown tables and a Mermaid diagram"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16",
+    "ty>=0.0.57",
+]
+
+[tool.uv]
+package = false          # a script, not an installable package
+exclude-newer = "1 week"
+
+[tool.ruff]
+required-version = ">=0.16.0"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # conflicts with ruff format
+    "CPY001", # no copyright header needed
+    "D203",   # conflicts with D211
+    "D213",   # conflicts with D212
+    "T201",   # print() is how this script writes its output
+]

@@ -16,6 +16,15 @@ Environment variables:
   MAIL_TO            the JSM mailbox
   AGENT_POOL_NAME    the pool name the YAML asked for
   OUTPUT_DIR         where to write the .xlsx (defaults to the current folder)
+
+Running locally:
+  Copy .env.example to .env next to this script and fill it in. The script loads
+  it only when it is NOT running in Azure DevOps (TF_BUILD unset), and real
+  environment variables always win over .env. Either of these works:
+    uv run smoke_test.py --dry-run
+    uv run --env-file .env smoke_test.py --dry-run
+  Leave out --dry-run only when MAIL_TO is your own address, or the run will open
+  a JSM ticket.
 """
 
 import argparse
@@ -32,6 +41,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
+from dotenv import load_dotenv
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
@@ -43,6 +53,7 @@ AGENT_RELEASES_URL = "https://api.github.com/repos/microsoft/azure-pipelines-age
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HTTP_TOO_MANY_REQUESTS = 429
 HTTP_ACCEPTED = 202
+DOTENV_PATH = Path(__file__).with_name(".env")
 
 # (label, lowest age in days, highest age in days or None for open-ended)
 AGE_BUCKETS: list[tuple[str, int, int | None]] = [
@@ -51,6 +62,21 @@ AGE_BUCKETS: list[tuple[str, int, int | None]] = [
     ("181-365 days", 181, 365),
     ("Over 1 year", 366, None),
 ]
+
+
+def load_local_env() -> None:
+    """Load .env for local runs only; in a pipeline, settings come from the variable group.
+
+    Azure DevOps sets TF_BUILD=True on every run. Skipping .env there means a .env
+    committed by mistake can never quietly fill in a missing pipeline variable.
+    """
+    if os.environ.get("TF_BUILD"):
+        if DOTENV_PATH.exists():
+            # Shows as a yellow warning on the run summary.
+            print(f"##vso[task.logissue type=warning]{DOTENV_PATH.name} found in repo; ignored")
+        return
+    if load_dotenv(DOTENV_PATH, override=False):
+        print(f"Loaded local settings from {DOTENV_PATH}")
 
 
 def required_env(name: str) -> str:
@@ -344,6 +370,7 @@ def main() -> None:
         "--detail", action="store_true", help="add a per-user sheet (logins and password dates)"
     )
     args = parser.parse_args()
+    load_local_env()
 
     now = datetime.now(UTC)
     org_url = required_env("OKTA_ORG_URL")

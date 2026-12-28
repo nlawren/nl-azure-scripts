@@ -1,3 +1,13 @@
+# Local secrets: only the example is committed
+.env
+.env.*
+!.env.example
+
+# Local run output
+*.xlsx
+out/
+.venv/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

@@ -5,6 +5,7 @@ description = "End-to-end check that the self-hosted agent, the Okta API token a
 requires-python = ">=3.15"
 dependencies = [
     "openpyxl>=3.1.5",
+    "python-dotenv>=1.1",
     "requests>=2.32",
 ]
 
@@ -31,3 +32,4 @@ ignore = [
     "D213",    # conflicts with D212
     "T201",    # print is the logging here: it goes to the pipeline log
 ]
+

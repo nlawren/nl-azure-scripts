@@ -2,7 +2,7 @@
 name = "vnet-report"
 version = "0.1.0"
 description = "Turn `az network vnet list` JSON into Markdown tables and a Mermaid diagram"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = []
 
 [dependency-groups]

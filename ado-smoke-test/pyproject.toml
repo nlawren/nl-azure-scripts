@@ -1,0 +1,33 @@
+[project]
+name = "ado-smoke-test"
+version = "0.1.0"
+description = "End-to-end check that the self-hosted agent, the Okta API token and SendGrid all work"
+requires-python = ">=3.15"
+dependencies = [
+    "openpyxl>=3.1.5",
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14",
+    "ty>=0.0.1a20",
+    "types-requests>=2.32",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",  # conflicts with the formatter
+    "CPY001",  # no copyright header needed for an internal script
+    "D203",    # conflicts with D211
+    "D213",    # conflicts with D212
+    "T201",    # print is the logging here: it goes to the pipeline log
+]

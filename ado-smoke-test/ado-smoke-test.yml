@@ -1,0 +1,77 @@
+# End-to-end smoke test: self-hosted agent + Okta API token + SendGrid.
+# A green run emails the JSM mailbox with an Excel summary attached.
+# A red run sends nothing, so a missing ticket is the alert.
+
+trigger: none
+pr: none
+
+# Uncomment to run weekly (Monday 8am AEDT = Sunday 21:00 UTC).
+# schedules:
+#   - cron: "0 21 * * 0"
+#     displayName: Weekly smoke test
+#     branches:
+#       include: [main]
+#     always: true
+
+parameters:
+  - name: dryRun
+    displayName: Dry run (skip the email)
+    type: boolean
+    default: false
+  - name: detail
+    displayName: Include per-user sheet
+    type: boolean
+    default: false
+
+variables:
+  - group: okta-smoke-test # OKTA_ORG_URL, OKTA_API_TOKEN (secret), SENDGRID_API_KEY (secret), MAIL_FROM, MAIL_TO
+  # Single place the pool is named, so the script can report it.
+  - name: agentPool
+    value: Self-Hosted-Linux # change to your pool name
+
+pool:
+  name: ${{ variables.agentPool }}
+
+jobs:
+  - job: smoke_test
+    displayName: Okta + SendGrid + agent smoke test
+    timeoutInMinutes: 15
+    steps:
+      - checkout: self
+        fetchDepth: 1
+
+      - bash: |
+          set -euo pipefail
+          if ! command -v uv >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/uv" ]; then
+            echo "uv not found, installing for $(whoami)"
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+          fi
+          echo "##vso[task.prependpath]$HOME/.local/bin"
+        displayName: Ensure uv is installed
+
+      - bash: |
+          set -euo pipefail
+          uv --version
+          args=()
+          [ "${{ parameters.dryRun }}" = "True" ] && args+=(--dry-run)
+          [ "${{ parameters.detail }}" = "True" ] && args+=(--detail)
+          uv run --frozen --no-dev smoke_test.py "${args[@]}"
+        displayName: Run smoke test
+        workingDirectory: ado-smoke-test
+        env:
+          # Secrets are never exposed to scripts unless mapped here.
+          OKTA_API_TOKEN: $(OKTA_API_TOKEN)
+          SENDGRID_API_KEY: $(SENDGRID_API_KEY)
+          OKTA_ORG_URL: $(OKTA_ORG_URL)
+          MAIL_FROM: $(MAIL_FROM)
+          MAIL_TO: $(MAIL_TO)
+          AGENT_POOL_NAME: $(agentPool)
+          OUTPUT_DIR: $(Build.ArtifactStagingDirectory)
+          UV_CACHE_DIR: $(Pipeline.Workspace)/.uv-cache
+
+      - task: PublishPipelineArtifact@1
+        displayName: Keep the spreadsheet with the run
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)
+          artifact: smoke-test-report
